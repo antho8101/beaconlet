@@ -1,101 +1,99 @@
-import Image from "next/image";
+import Link from "next/link";
+import { Icon } from "@/components/Icon";
+import { SignalInstrument } from "@/components/SignalInstrument";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
 
-export default function Home() {
+export default function HomePage() {
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+    <>
+      <SiteHeader />
+      <main>
+        <section className="hero shell">
+          <div>
+            <h1 className="display">A message arrives. Your agent is notified.</h1>
+            <p className="lede">
+              Beaconlet watches the messaging tabs you choose in Chrome. It sends only
+              “message received” and the network name. The text, the sender, and the page stay with you.
+            </p>
+            <div className="hero-actions">
+              <Link className="btn btn-solid" href="/signup">
+                <Icon name="user" />
+                Create an account
+              </Link>
+              <Link className="btn" href="/extension">
+                <Icon name="extension" />
+                Install the extension
+              </Link>
+            </div>
+          </div>
+          <SignalInstrument />
+        </section>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
+        <section className="band">
+          <div className="shell split">
+            <h2>The signal, and nothing else.</h2>
+            <div>
+              <p>
+                The agent never receives the conversation, and it never gets access to the tab. It receives a
+                dated event, then decides on its own.
+              </p>
+              <p>
+                Chrome has to stay open, with the watched network tab loaded. Beaconlet
+                notices that a message arrived. It does not read the message.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section className="band">
+          <div className="shell">
+            <h2>Three steps, then the signal goes out on its own.</h2>
+            <div className="steps">
+              <div className="step">
+                <strong>
+                  <Icon name="user" />
+                  Account
+                </strong>
+                <span>Sign in with email or Google. An account is required.</span>
+              </div>
+              <div className="step">
+                <strong>
+                  <Icon name="agent" />
+                  Agent
+                </strong>
+                <span>Copy the MCP link from the extension and give it to the agent.</span>
+              </div>
+              <div className="step">
+                <strong>
+                  <Icon name="chat" />
+                  Tabs
+                </strong>
+                <span>Leave the watched network open. Beaconlet notifies the agent.</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="band">
+          <div className="shell">
+            <h2>50 signals included, then €9.</h2>
+            <div className="price-row">
+              <div className="price">
+                <span>Free</span>
+                <strong>€0</strong>
+                <p>50 triggers a month. The quota is counted on the server.</p>
+              </div>
+              <div className="price">
+                <span>Agent</span>
+                <strong>€9</strong>
+                <p>Per month. Unlimited triggers while the subscription is active.</p>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+      <SiteFooter />
+    </>
   );
 }

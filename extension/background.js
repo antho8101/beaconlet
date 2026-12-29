@@ -1,0 +1,137 @@
+const COOLDOWN_MS = 20000;
+const lastByPlatform = {};
+
+async function readSettings() {
+  const stored = await chrome.storage.local.get([
+    "apiBase",
+    "token",
+    "watchLinkedin",
+    "watchMeta",
+    "watchMessenger",
+    "watchInstagram",
+    "watchWhatsapp",
+    "watchX",
+    "watchTiktok",
+  ]);
+  return {
+    apiBase: (stored.apiBase || "").replace(/\/$/, ""),
+    token: stored.token || "",
+    watchLinkedin: stored.watchLinkedin !== false,
+    watchMeta: stored.watchMeta !== false,
+    watchMessenger: stored.watchMessenger === true,
+    watchInstagram: stored.watchInstagram === true,
+    watchWhatsapp: stored.watchWhatsapp === true,
+    watchX: stored.watchX === true,
+    watchTiktok: stored.watchTiktok === true,
+  };
+}
+
+function watching(platform, settings) {
+  switch (platform) {
+    case "linkedin":
+      return settings.watchLinkedin;
+    case "meta_business_suite":
+      return settings.watchMeta;
+    case "messenger":
+      return settings.watchMessenger;
+    case "instagram":
+      return settings.watchInstagram;
+    case "whatsapp":
+      return settings.watchWhatsapp;
+    case "x":
+      return settings.watchX;
+    case "tiktok":
+      return settings.watchTiktok;
+    default:
+      return false;
+  }
+}
+
+async function authorize(platform) {
+  const { apiBase, token } = await readSettings();
+  if (!apiBase || !token) {
+    throw new Error("Sign in to Beaconlet first.");
+  }
+  const response = await fetch(`${apiBase}/api/triggers/authorize`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ platform }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || "Signal refused.");
+  }
+  return data;
+}
+
+async function pingAgent(webhookUrl, platform) {
+  const response = await fetch(webhookUrl, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      event: "message.received",
+      platform,
+      received_at: new Date().toISOString(),
+    }),
+  });
+  if (!response.ok) {
+    throw new Error(`The agent responded with ${response.status}.`);
+  }
+}
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type !== "message-received") return;
+  const platform = message.platform;
+  const now = Date.now();
+  if (lastByPlatform[platform] && now - lastByPlatform[platform] < COOLDOWN_MS) {
+    sendResponse({ ok: false, skipped: true });
+    return;
+  }
+  lastByPlatform[platform] = now;
+
+  (async () => {
+    try {
+      const settings = await readSettings();
+      if (!watching(platform, settings)) {
+        sendResponse({ ok: false, skipped: true });
+        return;
+      }
+      const allowed = await authorize(platform);
+      const webhookUrls = allowed.webhookUrls || (allowed.webhookUrl ? [allowed.webhookUrl] : []);
+      if (webhookUrls.length === 0) {
+        throw new Error("Connect an agent first.");
+      }
+      for (const webhookUrl of webhookUrls) {
+        const origin = new URL(webhookUrl).origin + "/*";
+        const granted = await chrome.permissions.contains({ origins: [origin] });
+        if (!granted) {
+          throw new Error("Allow the agent address in the extension.");
+        }
+        await pingAgent(webhookUrl, platform);
+      }
+      await chrome.storage.local.set({
+        lastSignal: {
+          platform,
+          at: new Date().toISOString(),
+          ok: true,
+        },
+      });
+      sendResponse({ ok: true });
+    } catch (error) {
+      await chrome.storage.local.set({
+        lastSignal: {
+          platform,
+          at: new Date().toISOString(),
+          ok: false,
+          error: error instanceof Error ? error.message : "The signal failed.",
+        },
+      });
+      sendResponse({ ok: false });
+    }
+  })();
+
+  return true;
+});

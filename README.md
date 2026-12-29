@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Beaconlet
 
-## Getting Started
+Beaconlet notifies an agent when a message arrives on a watched social network. The signal does not include the message text.
 
-First, run the development server:
+## Run the site
 
 ```bash
+npm install
+copy .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The site listens on [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Firebase
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Create a Firebase project.
+2. Enable Email/Password and Google authentication.
+3. Create a Firestore database.
+4. Publish `firestore.rules`: the browser does not write to Firestore. Only the server does.
+5. Copy the web config into the `NEXT_PUBLIC_FIREBASE_*` variables.
+6. Paste the service account JSON into `FIREBASE_SERVICE_ACCOUNT`.
 
-## Learn More
+## Stripe
 
-To learn more about Next.js, take a look at the following resources:
+1. Create a recurring €9 monthly price.
+2. Set `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, and `STRIPE_WEBHOOK_SECRET`.
+3. Point the Stripe webhook at `/api/stripe/webhook`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Extension
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Open `chrome://extensions`.
+2. Turn on Developer mode.
+3. Load the `extension` folder.
+4. Create an account, save the agent URL, then create an extension key.
+5. Paste the site address and the key into the extension popup.
 
-## Deploy on Vercel
+Chrome has to stay open, with the watched network tab loaded.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Deploy
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The site deploys on Vercel. The extension is published separately on the Chrome Web Store, with the public `/privacy` URL.

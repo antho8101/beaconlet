@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-29T19:14:00.000Z",
+  "title": "Design System: Beaconlet",
+  "extensions": {
+    "colorMeta": {
+      "bg": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#262626", "#404040", "#595959", "#737373", "#8c8c8c", "#a6a6a6", "#d9d9d9", "#ffffff"]
+      },
+      "fg": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "#000000",
+        "tonalRamp": ["#000000", "#1a1a1a", "#333333", "#4d4d4d", "#666666", "#808080", "#b3b3b3", "#e6e6e6"]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#000000",
+        "tonalRamp": ["#000000", "#1a1a1a", "#333333", "#4d4d4d", "#666666", "#808080", "#b3b3b3", "#e6e6e6"]
+      },
+      "inverse": {
+        "role": "neutral",
+        "displayName": "Inverse",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#262626", "#404040", "#595959", "#737373", "#8c8c8c", "#a6a6a6", "#d9d9d9", "#ffffff"]
+      },
+      "bg-night": {
+        "role": "neutral",
+        "displayName": "Night Ground",
+        "canonical": "#000000",
+        "tonalRamp": ["#000000", "#1a1a1a", "#333333", "#4d4d4d", "#666666", "#808080", "#b3b3b3", "#e6e6e6"]
+      },
+      "fg-night": {
+        "role": "primary",
+        "displayName": "Night Ink",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#262626", "#404040", "#595959", "#737373", "#8c8c8c", "#a6a6a6", "#d9d9d9", "#ffffff"]
+      },
+      "line-night": {
+        "role": "neutral",
+        "displayName": "Night Hairline",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#262626", "#404040", "#595959", "#737373", "#8c8c8c", "#a6a6a6", "#d9d9d9", "#ffffff"]
+      },
+      "inverse-night": {
+        "role": "neutral",
+        "displayName": "Night Inverse",
+        "canonical": "#000000",
+        "tonalRamp": ["#000000", "#1a1a1a", "#333333", "#4d4d4d", "#666666", "#808080", "#b3b3b3", "#e6e6e6"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Landing headline and other page titles in Bricolage Grotesque." },
+      "headline": { "displayName": "Headline", "purpose": "Band titles, max 16ch." },
+      "title": { "displayName": "Title", "purpose": "Instrument row names." },
+      "body": { "displayName": "Body", "purpose": "Default reading text in Schibsted Grotesk." },
+      "lede": { "displayName": "Lede", "purpose": "Hero supporting copy, max 38rem." },
+      "label": { "displayName": "Label", "purpose": "Buttons and field labels; inherits body." },
+      "wordmark": { "displayName": "Wordmark", "purpose": "Header product name." },
+      "price": { "displayName": "Price", "purpose": "Offer amounts in the price frame." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "instrument-cycle", "value": "1800ms", "purpose": "Interval between idle, Meta, LinkedIn, and idle beats on the signal instrument." },
+      { "name": "reduced-motion", "value": "prefers-reduced-motion: reduce", "purpose": "Holds the LinkedIn beat and skips the interval; instrument-row transition is forced off." }
+    ],
+    "breakpoints": [
+      { "name": "stack", "value": "860px" }
+    ],
+    "focus": { "outline": "2px solid var(--fg)", "outlineOffset": "3px" },
+    "hairline": { "width": "1px", "style": "solid", "color": "var(--line)" }
+  },
+  "components": [
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary action and theme toggle. Ground fill, ink hairline, inverts on hover.",
+      "html": "<button class=\"ds-btn\" type=\"button\">Installer l’extension</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line, #000000); border-radius: 0; background: var(--bg, #ffffff); color: var(--fg, #000000); font-family: \"Schibsted Grotesk\", sans-serif; font-size: 1.05rem; line-height: 1.55; cursor: pointer; } .ds-btn:hover { background: var(--fg, #000000); color: var(--bg, #ffffff); } .ds-btn:focus-visible { outline: 2px solid var(--fg, #000000); outline-offset: 3px; } .ds-btn:disabled { cursor: not-allowed; opacity: 0.45; }"
+    },
+    {
+      "name": "Solid Button",
+      "kind": "button",
+      "refersTo": "button-solid",
+      "description": "Primary action. Ink fill, ground type, inverts on hover.",
+      "html": "<button class=\"ds-btn-solid\" type=\"button\">Create an account</button>",
+      "css": ".ds-btn-solid { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line, #000000); border-radius: 0; background: var(--fg, #000000); color: var(--bg, #ffffff); font-family: \"Schibsted Grotesk\", sans-serif; font-size: 1.05rem; line-height: 1.55; cursor: pointer; } .ds-btn-solid:hover { background: var(--bg, #ffffff); color: var(--fg, #000000); } .ds-btn-solid:focus-visible { outline: 2px solid var(--fg, #000000); outline-offset: 3px; } .ds-btn-solid:disabled { cursor: not-allowed; opacity: 0.45; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Auth and dashboard fields. Hairline rectangle on the ground.",
+      "html": "<label class=\"ds-field\">E-mail<input class=\"ds-input\" type=\"email\" value=\"\" /></label>",
+      "css": ".ds-field { display: grid; gap: 6px; font-family: \"Schibsted Grotesk\", sans-serif; font-size: 1.05rem; line-height: 1.55; color: var(--fg, #000000); } .ds-input { min-height: 46px; padding: 0 12px; border: 1px solid var(--line, #000000); border-radius: 0; background: var(--bg, #ffffff); color: var(--fg, #000000); font: inherit; } .ds-input:focus-visible { outline: 2px solid var(--fg, #000000); outline-offset: 3px; }"
+    },
+    {
+      "name": "Site Header",
+      "kind": "nav",
+      "refersTo": "button-solid",
+      "description": "Wordmark left, theme and account right, hairline underneath.",
+      "html": "<header class=\"ds-header\"><a class=\"ds-wordmark\" href=\"/\">Beaconlet</a><div class=\"ds-header-actions\"><button class=\"ds-btn\" type=\"button\">Night mode</button><a class=\"ds-btn-solid\" href=\"/login\">Account</a></div></header>",
+      "css": ".ds-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 28px 0 18px; border-bottom: 1px solid var(--line, #000000); background: var(--bg, #ffffff); color: var(--fg, #000000); } .ds-wordmark { font-family: \"Bricolage Grotesque\", sans-serif; font-weight: 700; letter-spacing: -0.04em; text-decoration: none; font-size: 1.15rem; color: inherit; } .ds-header-actions { display: flex; align-items: center; gap: 10px; } .ds-btn, .ds-btn-solid { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line, #000000); border-radius: 0; text-decoration: none; font-family: \"Schibsted Grotesk\", sans-serif; font-size: 1.05rem; cursor: pointer; } .ds-btn { background: var(--bg, #ffffff); color: var(--fg, #000000); } .ds-btn-solid { background: var(--fg, #000000); color: var(--bg, #ffffff); } .ds-btn:hover { background: var(--fg, #000000); color: var(--bg, #ffffff); } .ds-btn-solid:hover { background: var(--bg, #ffffff); color: var(--fg, #000000); } .ds-btn:focus-visible, .ds-btn-solid:focus-visible, .ds-wordmark:focus-visible { outline: 2px solid var(--fg, #000000); outline-offset: 3px; }"
+    },
+    {
+      "name": "Signal Instrument",
+      "kind": "custom",
+      "refersTo": "instrument",
+      "description": "Three-line live instrument. Rest rows on ground; live platform and Agent row invert.",
+      "html": "<div class=\"ds-instrument\"><div class=\"ds-instrument-row ds-instrument-live\"><span class=\"ds-instrument-name\">Meta Business Suite</span><span>new message</span></div><div class=\"ds-instrument-row\"><span class=\"ds-instrument-name\">LinkedIn</span><span>tab open</span></div><div class=\"ds-instrument-row ds-instrument-agent\"><span class=\"ds-instrument-name\">Agent</span><span>message received on Meta Business Suite</span></div></div>",
+      "css": ".ds-instrument { border: 1px solid var(--line, #000000); min-height: 280px; display: flex; flex-direction: column; background: var(--bg, #ffffff); color: var(--fg, #000000); } .ds-instrument-row { display: grid; grid-template-columns: 1fr auto; gap: 16px; padding: 18px; border-bottom: 1px solid var(--line, #000000); align-items: center; font-family: \"Schibsted Grotesk\", sans-serif; font-size: 1.05rem; } .ds-instrument-name { font-family: \"Bricolage Grotesque\", sans-serif; letter-spacing: -0.03em; font-size: 1.35rem; } .ds-instrument-live, .ds-instrument-agent { background: var(--fg, #000000); color: var(--bg, #ffffff); } .ds-instrument-agent { border-bottom: 0; margin-top: auto; }"
+    },
+    {
+      "name": "Price Frame",
+      "kind": "card",
+      "refersTo": "price-cell",
+      "description": "Two equal offer cells inside one hairline rectangle.",
+      "html": "<div class=\"ds-price-row\"><div class=\"ds-price\"><span>Free</span><strong>€0</strong><p>50 triggers a month.</p></div><div class=\"ds-price\"><span>Agent</span><strong>€9</strong><p>Per month. Unlimited triggers.</p></div></div>",
+      "css": ".ds-price-row { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line, #000000); background: var(--bg, #ffffff); color: var(--fg, #000000); font-family: \"Schibsted Grotesk\", sans-serif; } .ds-price { padding: 28px; } .ds-price + .ds-price { border-left: 1px solid var(--line, #000000); } .ds-price strong { display: block; font-family: \"Bricolage Grotesque\", sans-serif; font-size: 3rem; letter-spacing: -0.04em; line-height: 1; margin: 12px 0 16px; font-weight: 700; } .ds-price p { margin: 0; font-size: 1.05rem; line-height: 1.55; }"
+    },
+    {
+      "name": "Quota Meter",
+      "kind": "custom",
+      "refersTo": "instrument",
+      "description": "Hairline track with an ink fill for monthly quota.",
+      "html": "<div class=\"ds-meter\" aria-hidden=\"true\"><span style=\"width: 42%\"></span></div>",
+      "css": ".ds-meter { height: 10px; border: 1px solid var(--line, #000000); background: var(--bg, #ffffff); } .ds-meter > span { display: block; height: 100%; background: var(--fg, #000000); }"
+    },
+    {
+      "name": "Step Row",
+      "kind": "custom",
+      "refersTo": "instrument",
+      "description": "Landing sequence row: short display label, body copy, hairline rules.",
+      "html": "<div class=\"ds-steps\"><div class=\"ds-step\"><strong>Account</strong><span>Sign in with email or Google. An account is required.</span></div></div>",
+      "css": ".ds-steps { display: grid; gap: 0; border-top: 1px solid var(--line, #000000); color: var(--fg, #000000); background: var(--bg, #ffffff); } .ds-step { display: grid; grid-template-columns: 140px 1fr; gap: 24px; padding: 22px 0; border-bottom: 1px solid var(--line, #000000); font-family: \"Schibsted Grotesk\", sans-serif; font-size: 1.05rem; line-height: 1.55; } .ds-step strong { font-weight: 700; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Signal Lamp",
+    "overview": "Beaconlet is a monochrome instrument. Day sits on pure white with black type. Night sits on pure black with white type. The only drawn structure is a 1px hairline in the foreground ink. There is no decorative color, no gray fog, and no lifted surface. Type is a spare grotesque pairing: Bricolage Grotesque for the tight display voice, Schibsted Grotesk for quiet reading.\n\nThe page is a ruled field. Header, bands, steps, prices, and the live three-line instrument are separated by the same hairline. Controls are sharp rectangles. Hover inverts fill and type. The live signal is shown by filling a row with ink and flipping the type, the same inversion the primary button already uses.\n\nLight is the default. Night is a user choice stored as `beaconlet-theme` and applied as `data-theme` on the root. Both modes keep the same geometry, the same type, and the same hairline.",
+    "keyCharacteristics": [
+      "Pure white / pure black grounds; ink is the only other color",
+      "1px hairline rules as the sole structural device",
+      "Bricolage Grotesque display, Schibsted Grotesk text",
+      "Rectangular controls with hover inversion",
+      "Light default, night as a full token swap",
+      "Flat field: no shadow, no radius, no tonal gray"
+    ],
+    "rules": [
+      { "name": "The Two Inks Rule", "body": "A screen uses ground and ink only. Hairlines, fills, and type stay on that pair in both themes.", "section": "colors" },
+      { "name": "The Night Swap Rule", "body": "Night sets ground to black and ink to white. Geometry, type, and hairline weight stay the same.", "section": "colors" },
+      { "name": "The Tight Display Rule", "body": "Display, headlines, wordmark, prices, and legal titles use Bricolage Grotesque at −0.04em. Instrument names sit at −0.03em. Body stays on Schibsted Grotesk with normal tracking.", "section": "typography" },
+      { "name": "The Flat Field Rule", "body": "Surfaces stay on the ground plane. State is shown by inverting fill and type, or by drawing a 1px hairline.", "section": "elevation" },
+      { "name": "The Sharp Rectangle Rule", "body": "Controls and frames keep square corners and a 1px hairline. Hover changes fill, never corner or stroke weight.", "section": "shapes" },
+      { "name": "The Hover Inversion Rule", "body": "Outline and solid buttons swap ground and ink on hover. The hairline stays.", "section": "components" }
+    ],
+    "dos": [
+      "Do keep day on `{colors.bg}` / `{colors.fg}` and night on `{colors.bg-night}` / `{colors.fg-night}`.",
+      "Do draw structure with a 1px `{colors.line}` hairline.",
+      "Do set display, headlines, wordmark, and prices in Bricolage Grotesque at −0.04em.",
+      "Do set reading text, labels, and controls in Schibsted Grotesk.",
+      "Do keep controls rectangular, 44px minimum height, with hover inversion.",
+      "Do show a live signal by filling the row with ink and flipping the type.",
+      "Do theme selection, caret, scrollbar, and focus from the same ink pair."
+    ],
+    "donts": [
+      "Don't introduce a third hue, a gray fog, or a tinted surface.",
+      "Don't round corners or add a shadow to lift a frame.",
+      "Don't thicken the hairline to mark hierarchy.",
+      "Don't set display type in the body face, or body type in the display face.",
+      "Don't restyle hover as a tint; invert fill and type.",
+      "Don't default the first visit to night; light is the default, night is a stored choice."
+    ]
+  }
+}
