@@ -19,8 +19,18 @@ export default function TermsPage() {
         <p>An account is required. The user keeps control of the agent URL.</p>
         <h2>Plan</h2>
         <p>
-          The free plan includes 50 signals per calendar month. The Agent plan costs €9 a month and removes
-          that limit while the subscription is active.
+          The free plan includes 50 signals per calendar month. The Agent plan costs $9 a month and removes
+          that limit while the subscription is active. A paid account can manage or cancel the subscription
+          from the account page.
+        </p>
+        <h2>Replies</h2>
+        <p>
+          The user chooses whether the agent may reply directly or must ask first. Beaconlet sends that
+          instruction. It does not send the message text, and it does not send the reply.
+        </p>
+        <h2>Privacy</h2>
+        <p>
+          Account data is handled as described in the privacy notice. The site uses only necessary storage.
         </p>
         <h2>Limits</h2>
         <p>

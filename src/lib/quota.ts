@@ -1,7 +1,16 @@
 import { createHash, randomBytes } from "crypto";
 import { agentsFromProfile, enabledWebhookUrls } from "./agents";
 import { adminDb } from "./firebase-admin";
-import { FREE_MONTHLY_LIMIT, type PendingSignal, type Plan, type Platform, type UserProfile } from "./types";
+import {
+  FREE_MONTHLY_LIMIT,
+  isComplimentaryEmail,
+  type PendingSignal,
+  type Plan,
+  type Platform,
+  type ReplyMode,
+  type UserProfile,
+} from "./types";
+import { normalizeReplyMode, quotaNotice, replyInstruction } from "./reply";
 
 export function monthKey(date = new Date()) {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
@@ -35,18 +44,32 @@ export function mcpUrlFor(_token?: string) {
   return mcpPublicUrl();
 }
 
+export function effectivePlan(profile: Pick<UserProfile, "email" | "plan">): Plan {
+  if (isComplimentaryEmail(profile.email) || profile.plan === "pro") return "pro";
+  return "free";
+}
+
 export async function getOrCreateUser(uid: string, email: string) {
   const ref = adminDb().collection("users").doc(uid);
   const snap = await ref.get();
-  if (snap.exists) return snap.data() as UserProfile;
+  if (snap.exists) {
+    const profile = snap.data() as UserProfile;
+    if (isComplimentaryEmail(profile.email || email) && profile.plan !== "pro") {
+      profile.plan = "pro";
+      profile.email = profile.email || email;
+      await ref.set({ plan: "pro", email: profile.email }, { merge: true });
+    }
+    return profile;
+  }
   const profile: UserProfile = {
     email,
-    plan: "free",
+    plan: isComplimentaryEmail(email) ? "pro" : "free",
     webhookUrl: "",
     agents: [],
     extensionTokenHash: null,
     mcpToken: createMcpToken(),
     stripeCustomerId: null,
+    replyMode: "validate",
     createdAt: new Date().toISOString(),
   };
   await ref.set(profile);
@@ -65,19 +88,32 @@ export function remainingFor(plan: Plan, used: number) {
 
 export function publicAccountState(uid: string, profile: UserProfile, used: number) {
   const agents = agentsFromProfile(profile);
+  const plan = effectivePlan(profile);
+  const remaining = remainingFor(plan, used);
+  const replyMode = normalizeReplyMode(profile.replyMode);
   return {
     uid,
     email: profile.email,
-    plan: profile.plan,
+    plan,
+    complimentary: isComplimentaryEmail(profile.email),
     webhookUrl: profile.webhookUrl || "",
     webhookConfigured: enabledWebhookUrls(profile).length > 0,
     agents,
     mcpUrl: mcpPublicUrl(),
     agentLinked: Boolean(profile.agentLinked) || enabledWebhookUrls(profile).length > 0,
+    billingPortal: Boolean(profile.stripeCustomerId) && !isComplimentaryEmail(profile.email),
+    promotionCode: profile.promotionCode || "",
+    replyMode,
+    instruction: replyInstruction(replyMode),
+    quotaNotice: quotaNotice(remaining),
     used,
-    limit: profile.plan === "pro" ? null : FREE_MONTHLY_LIMIT,
-    remaining: remainingFor(profile.plan, used),
+    limit: plan === "pro" ? null : FREE_MONTHLY_LIMIT,
+    remaining,
   };
+}
+
+export async function saveReplyMode(uid: string, replyMode: ReplyMode) {
+  await adminDb().collection("users").doc(uid).set({ replyMode }, { merge: true });
 }
 
 export async function markAgentLinked(uid: string) {
@@ -108,13 +144,20 @@ export async function recordSignal(uid: string, platform: Platform) {
   return signal;
 }
 
+function publicSignals(pending: PendingSignal[] | undefined) {
+  return (pending || []).map(({ event, platform, received_at }) => ({ event, platform, received_at }));
+}
+
+export async function listPendingSignals(uid: string) {
+  const snap = await adminDb().collection("users").doc(uid).get();
+  return publicSignals(snap.data()?.pendingSignals as PendingSignal[] | undefined);
+}
+
 export async function takePendingSignals(uid: string) {
   const ref = adminDb().collection("users").doc(uid);
   return adminDb().runTransaction(async (tx) => {
     const snap = await tx.get(ref);
-    const pending = ((snap.data()?.pendingSignals as PendingSignal[] | undefined) || []).map(
-      ({ event, platform, received_at }) => ({ event, platform, received_at }),
-    );
+    const pending = publicSignals(snap.data()?.pendingSignals as PendingSignal[] | undefined);
     tx.set(ref, { pendingSignals: [] }, { merge: true });
     return pending;
   });
@@ -137,7 +180,8 @@ export async function authorizeTrigger(uid: string, platform: Platform) {
     }
     const usageSnap = await tx.get(usageRef);
     const used = (usageSnap.data()?.count as number | undefined) ?? 0;
-    if (user.plan !== "pro" && used >= FREE_MONTHLY_LIMIT) {
+    const plan = effectivePlan(user);
+    if (plan !== "pro" && used >= FREE_MONTHLY_LIMIT) {
       const error = new Error("Monthly quota reached.");
       (error as Error & { status?: number }).status = 402;
       throw error;
@@ -153,12 +197,17 @@ export async function authorizeTrigger(uid: string, platform: Platform) {
       },
       { merge: true },
     );
+    const remaining = remainingFor(plan, used + 1);
+    const replyMode = normalizeReplyMode(user.replyMode);
     return {
       webhookUrl: webhookUrls[0],
       webhookUrls,
-      plan: user.plan,
+      plan,
       used: used + 1,
-      remaining: remainingFor(user.plan, used + 1),
+      remaining,
+      replyMode,
+      instruction: replyInstruction(replyMode),
+      quotaNotice: quotaNotice(remaining),
     };
   });
 }
@@ -172,7 +221,12 @@ export async function findUserByExtensionToken(token: string) {
     .get();
   if (snap.empty) return null;
   const doc = snap.docs[0];
-  return { uid: doc.id, profile: doc.data() as UserProfile };
+  const profile = doc.data() as UserProfile;
+  if (isComplimentaryEmail(profile.email) && profile.plan !== "pro") {
+    profile.plan = "pro";
+    await doc.ref.set({ plan: "pro" }, { merge: true });
+  }
+  return { uid: doc.id, profile };
 }
 
 export async function issueExtensionToken(uid: string) {

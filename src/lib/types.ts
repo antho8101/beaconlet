@@ -9,6 +9,8 @@ export type Platform =
 
 export type Plan = "free" | "pro";
 
+export type ReplyMode = "direct" | "validate";
+
 export type Agent = {
   id: string;
   name: string;
@@ -32,11 +34,18 @@ export type UserProfile = {
   agentLinked?: boolean;
   pendingSignals?: PendingSignal[];
   stripeCustomerId: string | null;
+  replyMode?: ReplyMode;
+  promotionCode?: string | null;
   createdAt: string;
 };
 
 export const FREE_MONTHLY_LIMIT = 50;
 export const MAX_AGENTS = 8;
+export const COMPLIMENTARY_EMAILS = ["carayon.anthony@gmail.com"];
+
+export function isComplimentaryEmail(email: string | null | undefined) {
+  return COMPLIMENTARY_EMAILS.includes((email || "").trim().toLowerCase());
+}
 
 export const PLATFORM_LABEL: Record<Platform, string> = {
   linkedin: "LinkedIn",

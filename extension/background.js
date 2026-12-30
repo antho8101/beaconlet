@@ -126,12 +126,18 @@ async function authorize(platform) {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
+    if (response.status === 402) {
+      await chrome.storage.local.set({ remaining: 0 });
+    }
     throw new Error(data.error || "Signal refused.");
+  }
+  if ("remaining" in data) {
+    await chrome.storage.local.set({ remaining: data.remaining });
   }
   return data;
 }
 
-async function pingAgent(webhookUrl, platform) {
+async function pingAgent(webhookUrl, platform, allowed) {
   const response = await fetch(webhookUrl, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -139,6 +145,10 @@ async function pingAgent(webhookUrl, platform) {
       event: "message.received",
       platform,
       received_at: new Date().toISOString(),
+      instruction: allowed.instruction,
+      reply_mode: allowed.replyMode,
+      remaining: allowed.remaining,
+      ...(allowed.quotaNotice ? { quota_notice: allowed.quotaNotice } : {}),
     }),
   });
   if (!response.ok) {
@@ -182,7 +192,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         if (!granted) {
           throw new Error("Allow the agent address in the extension.");
         }
-        await pingAgent(webhookUrl, platform);
+        await pingAgent(webhookUrl, platform, allowed);
       }
       await chrome.storage.local.set({
         lastSignal: {

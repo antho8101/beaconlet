@@ -16,10 +16,17 @@ export function normalizeWebhookUrl(value: string) {
   return url.toString();
 }
 
-export function triggerPayload(platform: Platform) {
+export function triggerPayload(
+  platform: Platform,
+  extra?: { instruction?: string; replyMode?: string; remaining?: number | null; quotaNotice?: string | null },
+) {
   return {
     event: "message.received",
     platform,
     received_at: new Date().toISOString(),
+    ...(extra?.instruction ? { instruction: extra.instruction } : {}),
+    ...(extra?.replyMode ? { reply_mode: extra.replyMode } : {}),
+    ...(extra && "remaining" in extra ? { remaining: extra.remaining } : {}),
+    ...(extra?.quotaNotice ? { quota_notice: extra.quotaNotice } : {}),
   };
 }

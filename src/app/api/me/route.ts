@@ -1,23 +1,18 @@
 import { NextResponse } from "next/server";
 import { agentsFromProfile } from "@/lib/agents";
-import { mcpPublicUrl, readUsage, remainingFor } from "@/lib/quota";
+import { mcpPublicUrl, publicAccountState, readUsage } from "@/lib/quota";
 import { requireUser } from "@/lib/session";
-import { FREE_MONTHLY_LIMIT } from "@/lib/types";
 
 export async function GET(request: Request) {
   const session = await requireUser(request);
   if ("error" in session) return session.error;
   const used = await readUsage(session.uid);
   const agents = agentsFromProfile(session.profile);
+  const state = publicAccountState(session.uid, { ...session.profile, email: session.profile.email || session.email }, used);
   return NextResponse.json({
-    email: session.profile.email || session.email,
-    plan: session.profile.plan,
-    webhookUrl: session.profile.webhookUrl,
+    ...state,
     agents,
     mcpUrl: mcpPublicUrl(),
     extensionLinked: Boolean(session.profile.extensionTokenHash),
-    used,
-    limit: session.profile.plan === "pro" ? null : FREE_MONTHLY_LIMIT,
-    remaining: remainingFor(session.profile.plan, used),
   });
 }

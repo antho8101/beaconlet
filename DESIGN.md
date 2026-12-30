@@ -232,6 +232,12 @@ Controls are spare rectangles. Outline and solid share size and hairline; they d
 ### Quota Meter
 - 10px track, 1px hairline, ink fill whose width is the used ratio.
 
+### Landing mockups
+- Hairline frames of the watched Chrome tabs and the signed-in extension. No message text. The offer band stays a ruled list, without a mockup.
+- Mock frames sit centered on the copy height. Adjacent bands change composition: copy then tabs, popup then steps, limits then a centered tab frame.
+- A live tab or popup row inverts the same way as the instrument.
+- A 2px lamp line at the top of the landing tracks scroll. Mock frames settle into place when their band enters view. After the first scroll, a solid Start free button stays fixed at the bottom right. Reduced motion keeps the lit end state and skips the travel.
+
 ### Named Rules
 **The Hover Inversion Rule.** Outline and solid buttons swap ground and ink on hover. The hairline stays.
 

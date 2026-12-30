@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
-import { adminDb } from "@/lib/firebase-admin";
 import { jsonError } from "@/lib/http";
+import {
+  revokePlanForCharge,
+  revokePlanForPaymentIntent,
+  setPlanForCheckout,
+  syncPlanFromInvoice,
+  syncPlanFromSubscription,
+} from "@/lib/stripe-billing";
 
 export async function POST(request: Request) {
   const secret = process.env.STRIPE_SECRET_KEY;
@@ -22,29 +28,38 @@ export async function POST(request: Request) {
     return jsonError("Invalid Stripe signature.", 400);
   }
 
-  if (event.type === "checkout.session.completed") {
-    const session = event.data.object as Stripe.Checkout.Session;
-    const uid = session.metadata?.uid;
-    if (uid) {
-      await adminDb().collection("users").doc(uid).set(
-        {
-          plan: "pro",
-          stripeCustomerId: typeof session.customer === "string" ? session.customer : null,
-        },
-        { merge: true },
-      );
+  switch (event.type) {
+    case "checkout.session.completed":
+    case "checkout.session.async_payment_succeeded":
+      await setPlanForCheckout(stripe, event.data.object as Stripe.Checkout.Session);
+      break;
+    case "invoice.paid":
+      await syncPlanFromInvoice(stripe, event.data.object as Stripe.Invoice);
+      break;
+    case "invoice.payment_failed":
+      await syncPlanFromInvoice(stripe, event.data.object as Stripe.Invoice);
+      break;
+    case "customer.subscription.updated":
+    case "customer.subscription.deleted":
+      await syncPlanFromSubscription(event.data.object as Stripe.Subscription);
+      break;
+    case "charge.refunded": {
+      const charge = event.data.object as Stripe.Charge;
+      if (charge.refunded) await revokePlanForCharge(stripe, charge);
+      break;
     }
-  }
-
-  if (event.type === "customer.subscription.deleted") {
-    const subscription = event.data.object as Stripe.Subscription;
-    const customerId = typeof subscription.customer === "string" ? subscription.customer : "";
-    if (customerId) {
-      const snap = await adminDb().collection("users").where("stripeCustomerId", "==", customerId).limit(1).get();
-      if (!snap.empty) {
-        await snap.docs[0].ref.set({ plan: "free" }, { merge: true });
-      }
+    case "charge.dispute.created": {
+      const dispute = event.data.object as Stripe.Dispute;
+      await revokePlanForPaymentIntent(stripe, dispute.payment_intent, dispute.charge);
+      break;
     }
+    case "radar.early_fraud_warning.created": {
+      const warning = event.data.object as Stripe.Radar.EarlyFraudWarning;
+      await revokePlanForPaymentIntent(stripe, warning.payment_intent, warning.charge);
+      break;
+    }
+    default:
+      break;
   }
 
   return NextResponse.json({ received: true });

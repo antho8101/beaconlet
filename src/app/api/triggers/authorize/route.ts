@@ -32,6 +32,19 @@ export async function POST(request: Request) {
     return withCors(NextResponse.json(result));
   } catch (error) {
     const status = (error as Error & { status?: number }).status ?? 400;
-    return jsonError(error instanceof Error ? error.message : "Signal refused.", status);
+    const message = error instanceof Error ? error.message : "Signal refused.";
+    if (status === 402) {
+      return withCors(
+        NextResponse.json(
+          {
+            error: message,
+            remaining: 0,
+            quotaExceeded: true,
+          },
+          { status: 402 },
+        ),
+      );
+    }
+    return jsonError(message, status);
   }
 }

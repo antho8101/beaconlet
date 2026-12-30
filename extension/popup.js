@@ -17,7 +17,10 @@ function loadPreviewState() {
     token: "",
     email: "",
     plan: "free",
+    complimentary: false,
     remaining: 50,
+    billingPortal: false,
+    replyMode: "validate",
     agents: [],
     mcpUrl: "",
     watchLinkedin: true,
@@ -154,7 +157,10 @@ async function linkWithIdToken(idToken) {
     token: data.token,
     email: data.email,
     plan: data.plan,
+    complimentary: Boolean(data.complimentary),
     remaining: data.remaining,
+    billingPortal: Boolean(data.billingPortal),
+    replyMode: data.replyMode === "direct" ? "direct" : "validate",
     agents: data.agents || [],
     mcpUrl: data.mcpUrl || "",
   });
@@ -162,6 +168,7 @@ async function linkWithIdToken(idToken) {
 }
 
 function quotaCopy(account) {
+  if (account.complimentary) return "Signals are unlimited.";
   if (account.plan === "pro") return "Agent plan. Signals are unlimited this month.";
   return `${account.remaining} signals remaining this month.`;
 }
@@ -208,6 +215,8 @@ async function renderSignedIn(account) {
     "watchWhatsapp",
     "watchX",
     "watchTiktok",
+    "replyMode",
+    "billingPortal",
   ]);
   document.getElementById("watch-linkedin").checked = stored.watchLinkedin !== false;
   document.getElementById("watch-meta").checked = stored.watchMeta !== false;
@@ -216,6 +225,16 @@ async function renderSignedIn(account) {
   document.getElementById("watch-whatsapp").checked = stored.watchWhatsapp === true;
   document.getElementById("watch-x").checked = stored.watchX === true;
   document.getElementById("watch-tiktok").checked = stored.watchTiktok === true;
+  const replyMode = (account.replyMode || stored.replyMode) === "direct" ? "direct" : "validate";
+  const replyValidate = document.getElementById("reply-validate");
+  replyValidate.checked = replyMode !== "direct";
+  document.getElementById("reply-copy").textContent =
+    replyMode === "direct"
+      ? "The agent may reply directly to a received message."
+      : "The agent will ask you to validate any reply.";
+  document.getElementById("manage-subscription").hidden = !(account.billingPortal || stored.billingPortal);
+  const exhausted = !account.complimentary && account.plan !== "pro" && account.remaining === 0;
+  document.getElementById("quota-modal").hidden = !exhausted;
   show("signed-in");
 }
 
@@ -231,7 +250,17 @@ async function requireAccount() {
 }
 
 async function refresh() {
-  const stored = await storageGet(["theme", "token", "email", "plan", "remaining", "apiBase"]);
+  const stored = await storageGet([
+    "theme",
+    "token",
+    "email",
+    "plan",
+    "complimentary",
+    "remaining",
+    "billingPortal",
+    "replyMode",
+    "apiBase",
+  ]);
   applyTheme(stored.theme === "dark" ? "dark" : "light");
   const apiBase = (stored.apiBase || "").replace(/\/$/, "");
   if (!apiBase || apiBase === "http://localhost:3002" || apiBase === "http://localhost:3000") {
@@ -251,7 +280,10 @@ async function refresh() {
     await storageSet({
       email: account.email,
       plan: account.plan,
+      complimentary: Boolean(account.complimentary),
       remaining: account.remaining,
+      billingPortal: Boolean(account.billingPortal),
+      replyMode: account.replyMode === "direct" ? "direct" : "validate",
       agents: account.agents || [],
       mcpUrl: account.mcpUrl || "",
     });
@@ -334,7 +366,10 @@ async function startGoogle(mode) {
             token: data.token,
             email: data.account.email,
             plan: data.account.plan,
+            complimentary: Boolean(data.account.complimentary),
             remaining: data.account.remaining,
+            billingPortal: Boolean(data.account.billingPortal),
+            replyMode: data.account.replyMode === "direct" ? "direct" : "validate",
             agents: data.account.agents || [],
             mcpUrl: data.account.mcpUrl || "",
           });
@@ -386,12 +421,64 @@ for (const [id, key] of WATCH_FIELDS) {
   });
 }
 
+document.getElementById("reply-validate").addEventListener("change", async (event) => {
+  if (!(await requireAccount())) return;
+  const replyMode = event.target.checked ? "validate" : "direct";
+  document.getElementById("reply-copy").textContent =
+    replyMode === "direct"
+      ? "The agent may reply directly to a received message."
+      : "The agent will ask you to validate any reply.";
+  await storageSet({ replyMode });
+  if (preview) return;
+  try {
+    const account = await api("/api/extension/settings", {
+      method: "PUT",
+      body: JSON.stringify({ replyMode }),
+    });
+    await storageSet({ replyMode: account.replyMode === "direct" ? "direct" : "validate" });
+    setStatus("");
+  } catch (error) {
+    const previous = replyMode === "direct" ? "validate" : "direct";
+    event.target.checked = previous !== "direct";
+    await storageSet({ replyMode: previous });
+    document.getElementById("reply-copy").textContent =
+      previous === "direct"
+        ? "The agent may reply directly to a received message."
+        : "The agent will ask you to validate any reply.";
+    setStatus(error instanceof Error ? error.message : "The reply setting could not be saved.");
+  }
+});
+
+async function openBilling(path) {
+  if (!(await requireAccount())) return;
+  if (preview) {
+    const stored = await storageGet(["apiBase"]);
+    window.open(`${resolvedApiBase(stored.apiBase)}/dashboard`, "_blank");
+    return;
+  }
+  try {
+    const data = await api(path, { method: "POST" });
+    if (data.url) await chrome.tabs.create({ url: data.url });
+  } catch (error) {
+    setStatus(error instanceof Error ? error.message : "Billing is unavailable.");
+  }
+}
+
+document.getElementById("manage-subscription").addEventListener("click", () => {
+  openBilling("/api/extension/portal");
+});
+
+document.getElementById("unlock-plan").addEventListener("click", () => {
+  openBilling("/api/extension/checkout");
+});
+
 const copyMcpButton = document.getElementById("copy-mcp");
 let copyMcpTimer = 0;
 
 function setCopyMcpLabel(copied) {
   copyMcpButton.classList.toggle("copied", copied);
-  copyMcpButton.textContent = copied ? "Copied" : "Copy MCP link";
+  const label = document.getElementById("copy-mcp-label");
+  if (label) label.textContent = copied ? "Copied" : "Copy MCP link";
 }
 
 copyMcpButton.addEventListener("click", async () => {
@@ -423,9 +510,10 @@ document.getElementById("more-options").addEventListener("click", async () => {
 });
 
 document.getElementById("sign-out").addEventListener("click", async () => {
-  await storageSet({ token: "", email: "", agents: [] });
+  await storageSet({ token: "", email: "", agents: [], billingPortal: false });
   window.clearTimeout(copyMcpTimer);
   setCopyMcpLabel(false);
+  document.getElementById("quota-modal").hidden = true;
   show("create-account");
   setStatus("");
 });

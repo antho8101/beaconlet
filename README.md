@@ -23,7 +23,7 @@ The site listens on [http://localhost:3000](http://localhost:3000).
 
 ## Stripe
 
-1. Create a recurring €9 monthly price.
+1. Create a recurring $9 monthly price.
 2. Set `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, and `STRIPE_WEBHOOK_SECRET`.
 3. Point the Stripe webhook at `/api/stripe/webhook`.
 

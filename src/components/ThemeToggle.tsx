@@ -19,9 +19,9 @@ export function ThemeToggle() {
   }
 
   return (
-    <button className="btn" type="button" onClick={toggle}>
+    <button className="btn theme-toggle" type="button" onClick={toggle} aria-label={theme === "dark" ? "Day mode" : "Night mode"}>
       <Icon name={theme === "dark" ? "sun" : "moon"} />
-      {theme === "dark" ? "Day mode" : "Night mode"}
+      <span className="theme-label">{theme === "dark" ? "Day mode" : "Night mode"}</span>
     </button>
   );
 }

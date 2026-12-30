@@ -11,6 +11,8 @@ export function SiteFooter() {
       <span>
         <Link href="/privacy">Privacy</Link>
         {" · "}
+        <Link href="/cookies">Cookies</Link>
+        {" · "}
         <Link href="/terms">Terms</Link>
         {" · "}
         <Link href="/extension">Extension</Link>
