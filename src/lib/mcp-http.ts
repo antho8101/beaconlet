@@ -3,6 +3,7 @@ import { adminConfigured } from "./firebase-admin";
 import { bearerToken, jsonError, withCors } from "./http";
 import { handleMcpMessage } from "./mcp";
 import { findUserByAccessToken, wwwAuthenticateHeader } from "./oauth";
+import { markAgentLinked } from "./quota";
 import type { UserProfile } from "./types";
 
 function unauthorized() {
@@ -19,6 +20,8 @@ export async function handleMcpHttp(request: Request) {
   if (!token) return unauthorized();
   const found = await findUserByAccessToken(token);
   if (!found) return unauthorized();
+  const profile = found.profile as UserProfile;
+  if (!profile.agentLinked) await markAgentLinked(found.uid);
 
   if (request.method === "GET") {
     return withCors(jsonError("This Beaconlet MCP link accepts POST requests.", 405));
@@ -30,7 +33,7 @@ export async function handleMcpHttp(request: Request) {
   const messages = Array.isArray(payload) ? payload : [payload];
   const replies = [];
   let status = 200;
-  const account = { uid: found.uid, profile: found.profile as UserProfile };
+  const account = { uid: found.uid, profile };
   for (const message of messages) {
     const result = await handleMcpMessage(account, message);
     status = result.status;

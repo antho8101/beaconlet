@@ -167,6 +167,20 @@ function quotaCopy(account) {
 async function renderSignedIn(account) {
   document.getElementById("account-email").textContent = account.email || "";
   document.getElementById("account-quota").textContent = quotaCopy(account);
+  const lastSignalNode = document.getElementById("last-signal");
+  const lastSignal = (await storageGet(["lastSignal"])).lastSignal;
+  if (lastSignalNode) {
+    if (!lastSignal) {
+      lastSignalNode.hidden = true;
+      lastSignalNode.textContent = "";
+    } else if (lastSignal.ok) {
+      lastSignalNode.hidden = false;
+      lastSignalNode.textContent = "Last signal sent.";
+    } else {
+      lastSignalNode.hidden = false;
+      lastSignalNode.textContent = lastSignal.error || "The last signal failed.";
+    }
+  }
   const stored = await storageGet([
     "watchLinkedin",
     "watchMeta",

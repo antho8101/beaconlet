@@ -16,6 +16,12 @@ export type Agent = {
   enabled: boolean;
 };
 
+export type PendingSignal = {
+  event: "message.received";
+  platform: Platform;
+  received_at: string;
+};
+
 export type UserProfile = {
   email: string;
   plan: Plan;
@@ -23,6 +29,8 @@ export type UserProfile = {
   agents?: Agent[];
   extensionTokenHash: string | null;
   mcpToken?: string | null;
+  agentLinked?: boolean;
+  pendingSignals?: PendingSignal[];
   stripeCustomerId: string | null;
   createdAt: string;
 };

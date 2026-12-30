@@ -24,16 +24,16 @@ Beaconlet is a signal, not an inbox reader. Neighboring tools forward message te
 
 ## Operating Context
 
-The user installs the Chrome extension, signs in to a Beaconlet account from the popup, copies the public MCP link, and gives that link to the agent. The agent opens Beaconlet in the browser. If the user is signed in, Beaconlet asks to confirm the connection. The agent then uses MCP to save its webhook. More options opens the dashboard, where the webhook URL can also be pasted. The user chooses which networks to watch and keeps those tabs open. Chrome must stay open with the platform tab loaded. The agent decides on its own whether to act.
+The user installs the Chrome extension, signs in to a Beaconlet account from the popup, copies the public MCP link, and gives that link to the agent. The agent opens Beaconlet in the browser. If the user is signed in, Beaconlet asks to confirm the connection. That confirmation completes the link. The user does not provide an address. Beaconlet stores each allowed signal so the agent can read it, and also sends the agent plain-language instructions. More options opens the dashboard, where a webhook URL can still be pasted if an agent needs one. The user chooses which networks to watch and keeps those tabs open. Chrome must stay open with the platform tab loaded. The agent decides on its own whether to act.
 
 ## Capabilities and Constraints
 
 - Detect a new message on LinkedIn, Meta Business Suite, Messenger, Instagram, WhatsApp, X, and TikTok.
-- Send `{ "event": "message.received", "platform": "linkedin" | "meta_business_suite" | "messenger" | "instagram" | "whatsapp" | "x" | "tiktok", "received_at": "<ISO-8601>" }` to the user's webhook.
+- Record `{ "event": "message.received", "platform": "linkedin" | "meta_business_suite" | "messenger" | "instagram" | "whatsapp" | "x" | "tiktok", "received_at": "<ISO-8601>" }` for the connected agent. If a webhook URL exists, also send that same object to it.
 - Do not read, store, or transmit message text, sender identity, or page content.
 - Account creation is mandatory: Firebase email or Google.
 - Free plan: 50 triggers per calendar month. Paid plan: 9 € / month, unlimited triggers.
-- Quota is enforced server-side before the extension sends the ping. The ping itself goes from the browser to the agent webhook.
+- Quota is enforced server-side before a signal is stored. A webhook ping, when present, goes from the browser to the agent.
 - Chrome Web Store publication, custom domains, and live Firebase/Stripe keys are not yet in hand.
 - Platform terms for the watched networks remain an operating risk for a public launch.
 

@@ -18,13 +18,14 @@ export default function PrivacyPage() {
         <h2>Account data</h2>
         <p>
           Accounts use Firebase Authentication, with email or Google. Beaconlet stores the email address,
-          the plan, the agent webhook URL, a hash of the extension key, and the number of signals used that
-          month.
+          the plan, whether an agent is connected, a hash of the extension key, pending signal notices, and
+          the number of signals used that month. A webhook URL is stored only if one is saved.
         </p>
         <h2>The signal</h2>
         <p>
-          After the quota check, the extension sends a JSON object to the URL chosen by the user, with the
-          event, the network name, and the time. That URL is the user’s responsibility.
+          After the quota check, Beaconlet stores a notice with the event, the network name, and the time.
+          The connected agent can read that notice. If a webhook URL is saved, the same notice is also sent
+          there.
         </p>
         <h2>Payment</h2>
         <p>Payment for the Agent plan is handled by Stripe. Beaconlet does not store card numbers.</p>

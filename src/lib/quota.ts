@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "crypto";
 import { agentsFromProfile, enabledWebhookUrls } from "./agents";
 import { adminDb } from "./firebase-admin";
-import { FREE_MONTHLY_LIMIT, type Plan, type Platform, type UserProfile } from "./types";
+import { FREE_MONTHLY_LIMIT, type PendingSignal, type Plan, type Platform, type UserProfile } from "./types";
 
 export function monthKey(date = new Date()) {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
@@ -73,10 +73,51 @@ export function publicAccountState(uid: string, profile: UserProfile, used: numb
     webhookConfigured: enabledWebhookUrls(profile).length > 0,
     agents,
     mcpUrl: mcpPublicUrl(),
+    agentLinked: Boolean(profile.agentLinked) || enabledWebhookUrls(profile).length > 0,
     used,
     limit: profile.plan === "pro" ? null : FREE_MONTHLY_LIMIT,
     remaining: remainingFor(profile.plan, used),
   };
+}
+
+export async function markAgentLinked(uid: string) {
+  await adminDb().collection("users").doc(uid).set({ agentLinked: true }, { merge: true });
+}
+
+export async function agentIsLinked(uid: string, profile: UserProfile) {
+  if (profile.agentLinked || enabledWebhookUrls(profile).length > 0) return true;
+  const snap = await adminDb().collection("oauthRefreshTokens").where("uid", "==", uid).limit(1).get();
+  if (snap.empty) return false;
+  await markAgentLinked(uid);
+  profile.agentLinked = true;
+  return true;
+}
+
+export async function recordSignal(uid: string, platform: Platform) {
+  const signal: PendingSignal = {
+    event: "message.received",
+    platform,
+    received_at: new Date().toISOString(),
+  };
+  const ref = adminDb().collection("users").doc(uid);
+  await adminDb().runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const current = ((snap.data()?.pendingSignals as PendingSignal[] | undefined) || []).slice(-19);
+    tx.set(ref, { pendingSignals: [...current, signal] }, { merge: true });
+  });
+  return signal;
+}
+
+export async function takePendingSignals(uid: string) {
+  const ref = adminDb().collection("users").doc(uid);
+  return adminDb().runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const pending = ((snap.data()?.pendingSignals as PendingSignal[] | undefined) || []).map(
+      ({ event, platform, received_at }) => ({ event, platform, received_at }),
+    );
+    tx.set(ref, { pendingSignals: [] }, { merge: true });
+    return pending;
+  });
 }
 
 export async function authorizeTrigger(uid: string, platform: Platform) {
@@ -91,7 +132,7 @@ export async function authorizeTrigger(uid: string, platform: Platform) {
     }
     const user = userSnap.data() as UserProfile;
     const webhookUrls = enabledWebhookUrls(user);
-    if (webhookUrls.length === 0) {
+    if (!user.agentLinked && webhookUrls.length === 0) {
       throw new Error("Connect an agent first.");
     }
     const usageSnap = await tx.get(usageRef);
@@ -174,3 +215,4 @@ export async function saveAgentWebhook(uid: string, profile: UserProfile, webhoo
   await adminDb().collection("users").doc(uid).set({ agents, webhookUrl: nextWebhook }, { merge: true });
   return { agents, webhookUrl: nextWebhook };
 }
+

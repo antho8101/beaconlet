@@ -115,8 +115,8 @@ export function OAuthConsent() {
       {ready && requestOk ? (
         <>
           <p className="auth-intro">
-            {clientName} wants to connect to the Beaconlet account {email}. It can save its webhook and read
-            remaining signals. It never receives message text.
+            {clientName} wants to connect to the Beaconlet account {email}. After you confirm, it can be
+            notified when a message arrives. It never receives message text.
           </p>
           {redirectUri ? <p className="note">After you confirm, Beaconlet returns to {redirectUri}.</p> : null}
           <div className="header-actions" style={{ marginTop: 28 }}>

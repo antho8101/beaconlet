@@ -114,7 +114,7 @@ export function Dashboard() {
         method: "POST",
         body: JSON.stringify({ platform: "linkedin" }),
       });
-      setMessage("Test signal sent to the agent.");
+      setMessage("Test signal saved for the agent.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "The test failed.");
     }
@@ -185,7 +185,7 @@ export function Dashboard() {
           <Icon name="agent" />
           Agent
         </h2>
-        <p>Give this MCP link to the agent. It will ask you to confirm the connection on Beaconlet.</p>
+        <p>Give this MCP link to the agent. Confirm the connection on Beaconlet. No address is needed from you.</p>
         {profile.mcpUrl ? (
           <p>
             MCP link: <code>{profile.mcpUrl}</code>

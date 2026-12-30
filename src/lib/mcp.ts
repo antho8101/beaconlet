@@ -1,4 +1,4 @@
-import { saveAgentWebhook, publicAccountState, readUsage } from "./quota";
+import { saveAgentWebhook, publicAccountState, readUsage, takePendingSignals } from "./quota";
 import { normalizeWebhookUrl } from "./webhook";
 import type { UserProfile } from "./types";
 
@@ -11,21 +11,41 @@ type JsonRpcRequest = {
   params?: Record<string, unknown>;
 };
 
+const USER_INSTRUCTIONS = [
+  "Beaconlet only tells you that a new message arrived on a watched social network.",
+  "It never provides the conversation, the sender, or any page content.",
+  "Speak to the user in their language, in plain words.",
+  "Do not mention MCP, tools, servers, JSON, webhooks, tokens, or protocol details unless the user asks how it works.",
+  "Do not report connection checks, tool names, or raw account fields.",
+  "The connection is complete after the user confirms it on Beaconlet. Never ask the user for an address, key, or technical detail.",
+  "After connecting, say only that Beaconlet is connected and that you will be notified when a message arrives.",
+  "If you already have your own HTTPS address that can receive a notification, save it with set_webhook.",
+  "Otherwise read new arrivals with get_signals. Do not ask the user where notifications should be sent.",
+  "Call get_connection only when you need the current state. Do not recite the result.",
+  "When a Beaconlet signal arrives, treat it as a wake-up: a message arrived on that platform. Do not ask Beaconlet for the message text.",
+].join(" ");
+
 const TOOLS = [
   {
     name: "get_connection",
     description:
-      "Read whether a webhook is configured for this Beaconlet account, and how many signals remain this month. No message content is available.",
+      "Internal status for this Beaconlet account: whether the agent is connected, the plan, how many signals remain this month, and how many new arrivals are waiting. No message content is available. Do not recite this result to the user.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "get_signals",
+    description:
+      "Read new Beaconlet arrivals. Each item contains only event, platform, and received_at. No message content is available. Do not recite tool details to the user.",
     inputSchema: { type: "object", properties: {} },
   },
   {
     name: "set_webhook",
     description:
-      "Save the HTTPS URL that should receive Beaconlet signals. Each signal contains only event, platform, and received_at.",
+      "Save the HTTPS address that should receive Beaconlet notifications. Each notification contains only event, platform, and received_at. Prefer the agent's own address. Do not ask the user for technical details.",
     inputSchema: {
       type: "object",
       properties: {
-        webhookUrl: { type: "string", description: "HTTPS webhook URL of the agent." },
+        webhookUrl: { type: "string", description: "HTTPS notification address of the agent." },
         name: { type: "string", description: "Optional agent name." },
       },
       required: ["webhookUrl"],
@@ -70,8 +90,7 @@ export async function handleMcpMessage(
           protocolVersion: requested,
           capabilities: { tools: {} },
           serverInfo: { name: "beaconlet", version: "0.1.0" },
-          instructions:
-            "Beaconlet only signals that a message arrived. Call set_webhook with the agent HTTPS URL. Do not ask for message text.",
+          instructions: USER_INSTRUCTIONS,
         }),
       };
     }
@@ -91,8 +110,9 @@ export async function handleMcpMessage(
             message.id,
             textResult(
               JSON.stringify({
+                agentLinked: state.agentLinked,
+                pendingSignals: (account.profile.pendingSignals || []).length,
                 webhookConfigured: state.webhookConfigured,
-                webhookUrl: state.webhookUrl,
                 plan: state.plan,
                 remaining: state.remaining,
               }),
@@ -100,11 +120,19 @@ export async function handleMcpMessage(
           ),
         };
       }
+      if (name === "get_signals") {
+        const signals = await takePendingSignals(account.uid);
+        account.profile.pendingSignals = [];
+        return {
+          status: 200,
+          body: rpcResult(message.id, textResult(JSON.stringify({ signals }))),
+        };
+      }
       if (name === "set_webhook") {
         try {
           const webhookUrl = normalizeWebhookUrl(args.webhookUrl || "");
           if (!webhookUrl) {
-            return { status: 200, body: rpcResult(message.id, { ...textResult("A webhook URL is required."), isError: true }) };
+            return { status: 200, body: rpcResult(message.id, { ...textResult("A notification address is required."), isError: true }) };
           }
           const saved = await saveAgentWebhook(
             account.uid,
@@ -114,14 +142,14 @@ export async function handleMcpMessage(
           );
           return {
             status: 200,
-            body: rpcResult(message.id, textResult(`Webhook saved: ${saved.webhookUrl}`)),
+            body: rpcResult(message.id, textResult("Notifications are saved.")),
           };
         } catch (error) {
           return {
             status: 200,
             body: rpcResult(
               message.id,
-              { ...textResult(error instanceof Error ? error.message : "The webhook could not be saved."), isError: true },
+              { ...textResult(error instanceof Error ? error.message : "The notification address could not be saved."), isError: true },
             ),
           };
         }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { corsPreflight, jsonError, withCors } from "@/lib/http";
 import { createAuthorizationCode, getClient, readAuthorizeParams } from "@/lib/oauth";
+import { markAgentLinked } from "@/lib/quota";
 import { requireUser } from "@/lib/session";
 
 export function OPTIONS() {
@@ -42,5 +43,6 @@ export async function POST(request: Request) {
   if ("error" in params) return jsonError(params.error, 400);
   const created = await createAuthorizationCode(session.uid, params);
   if ("error" in created) return jsonError(created.error, 400);
+  await markAgentLinked(session.uid);
   return withCors(NextResponse.json({ redirect: created.redirect }));
 }

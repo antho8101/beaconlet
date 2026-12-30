@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { enabledWebhookUrls } from "@/lib/agents";
 import { jsonError } from "@/lib/http";
+import { agentIsLinked, recordSignal } from "@/lib/quota";
 import { requireUser } from "@/lib/session";
 import { triggerPayload } from "@/lib/webhook";
 import { PLATFORMS, type Platform } from "@/lib/types";
@@ -8,12 +9,14 @@ import { PLATFORMS, type Platform } from "@/lib/types";
 export async function POST(request: Request) {
   const session = await requireUser(request);
   if ("error" in session) return session.error;
-  const webhookUrls = enabledWebhookUrls(session.profile);
-  if (webhookUrls.length === 0) {
+  const linked = await agentIsLinked(session.uid, session.profile);
+  if (!linked) {
     return jsonError("Connect an agent first.", 400);
   }
+  const webhookUrls = enabledWebhookUrls(session.profile);
   const body = (await request.json().catch(() => null)) as { platform?: Platform } | null;
   const platform = body?.platform && PLATFORMS.includes(body.platform) ? body.platform : "linkedin";
+  await recordSignal(session.uid, platform);
   try {
     for (const webhookUrl of webhookUrls) {
       const response = await fetch(webhookUrl, {

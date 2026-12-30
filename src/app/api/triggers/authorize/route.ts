@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminConfigured } from "@/lib/firebase-admin";
 import { bearerToken, corsPreflight, jsonError, withCors } from "@/lib/http";
-import { authorizeTrigger, findUserByExtensionToken } from "@/lib/quota";
+import { agentIsLinked, authorizeTrigger, findUserByExtensionToken, recordSignal } from "@/lib/quota";
 import { PLATFORMS, type Platform } from "@/lib/types";
 
 const PLATFORM_SET = new Set<Platform>(PLATFORMS);
@@ -25,7 +25,10 @@ export async function POST(request: Request) {
   }
 
   try {
+    const linked = await agentIsLinked(found.uid, found.profile);
+    if (!linked) return jsonError("Connect an agent first.", 400);
     const result = await authorizeTrigger(found.uid, body.platform as Platform);
+    await recordSignal(found.uid, body.platform as Platform);
     return withCors(NextResponse.json(result));
   } catch (error) {
     const status = (error as Error & { status?: number }).status ?? 400;

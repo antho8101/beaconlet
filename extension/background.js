@@ -110,9 +110,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       }
       const allowed = await authorize(platform);
       const webhookUrls = allowed.webhookUrls || (allowed.webhookUrl ? [allowed.webhookUrl] : []);
-      if (webhookUrls.length === 0) {
-        throw new Error("Connect an agent first.");
-      }
       for (const webhookUrl of webhookUrls) {
         const origin = new URL(webhookUrl).origin + "/*";
         const granted = await chrome.permissions.contains({ origins: [origin] });
