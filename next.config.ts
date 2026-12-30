@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ["firebase-admin"],
   async redirects() {
     return [
       { source: "/connexion", destination: "/login", permanent: true },

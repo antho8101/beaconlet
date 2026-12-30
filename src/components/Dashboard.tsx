@@ -185,7 +185,7 @@ export function Dashboard() {
           <Icon name="agent" />
           Agent
         </h2>
-        <p>Give this MCP link to the agent, or paste the webhook URL yourself.</p>
+        <p>Give this MCP link to the agent. It will ask you to confirm the connection on Beaconlet.</p>
         {profile.mcpUrl ? (
           <p>
             MCP link: <code>{profile.mcpUrl}</code>

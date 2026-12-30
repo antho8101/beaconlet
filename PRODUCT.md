@@ -24,7 +24,7 @@ Beaconlet is a signal, not an inbox reader. Neighboring tools forward message te
 
 ## Operating Context
 
-The user installs the Chrome extension, signs in to a Beaconlet account from the popup, copies the account MCP link, and gives that link to the agent. The agent uses MCP to save its webhook. More options opens the dashboard, where the webhook URL can also be pasted. The user chooses which networks to watch and keeps those tabs open. Chrome must stay open with the platform tab loaded. The agent decides on its own whether to act.
+The user installs the Chrome extension, signs in to a Beaconlet account from the popup, copies the public MCP link, and gives that link to the agent. The agent opens Beaconlet in the browser. If the user is signed in, Beaconlet asks to confirm the connection. The agent then uses MCP to save its webhook. More options opens the dashboard, where the webhook URL can also be pasted. The user chooses which networks to watch and keeps those tabs open. Chrome must stay open with the platform tab loaded. The agent decides on its own whether to act.
 
 ## Capabilities and Constraints
 

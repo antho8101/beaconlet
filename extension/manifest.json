@@ -38,7 +38,8 @@
     "https://www.twitter.com/*",
     "https://www.tiktok.com/*",
     "https://tiktok.com/*",
-    "https://identitytoolkit.googleapis.com/*"
+    "https://identitytoolkit.googleapis.com/*",
+    "https://beaconlet.vercel.app/*"
   ],
   "optional_host_permissions": [
     "https://*/*",

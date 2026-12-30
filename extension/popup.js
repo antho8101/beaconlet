@@ -1,4 +1,4 @@
-const DEFAULT_API_BASE = "http://localhost:3002";
+const DEFAULT_API_BASE = "https://beaconlet.vercel.app";
 const preview = !(globalThis.chrome && chrome.runtime && chrome.runtime.id);
 if (preview) document.body.classList.add("preview");
 
@@ -75,6 +75,14 @@ async function requestOrigin(url) {
   return chrome.permissions.request({ origins: [origin] });
 }
 
+function resolvedApiBase(value) {
+  const apiBase = (value || "").replace(/\/$/, "");
+  if (!apiBase || apiBase === "http://localhost:3002" || apiBase === "http://localhost:3000") {
+    return DEFAULT_API_BASE;
+  }
+  return apiBase;
+}
+
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   const button = document.getElementById("theme");
@@ -88,7 +96,7 @@ function applyTheme(theme) {
 
 async function api(path, options = {}) {
   const stored = await storageGet(["apiBase", "token"]);
-  const apiBase = (stored.apiBase || DEFAULT_API_BASE).replace(/\/$/, "");
+  const apiBase = resolvedApiBase(stored.apiBase);
   const headers = { ...(options.headers || {}) };
   if (options.body && !headers["content-type"]) headers["content-type"] = "application/json";
   if (stored.token && !headers.authorization) headers.authorization = `Bearer ${stored.token}`;
@@ -102,7 +110,7 @@ async function api(path, options = {}) {
 
 async function publicConfig() {
   const stored = await storageGet(["apiBase"]);
-  const apiBase = (stored.apiBase || DEFAULT_API_BASE).replace(/\/$/, "");
+  const apiBase = resolvedApiBase(stored.apiBase);
   const allowed = await requestOrigin(apiBase);
   if (!allowed) throw new Error("Allow the Beaconlet address to continue.");
   const response = await fetch(`${apiBase}/api/public-config`);
@@ -133,7 +141,7 @@ async function firebasePassword(path, email, password) {
 
 async function linkWithIdToken(idToken) {
   const stored = await storageGet(["apiBase"]);
-  const apiBase = (stored.apiBase || DEFAULT_API_BASE).replace(/\/$/, "");
+  const apiBase = resolvedApiBase(stored.apiBase);
   const response = await fetch(`${apiBase}/api/extension/session`, {
     method: "POST",
     headers: { authorization: `Bearer ${idToken}` },
@@ -192,7 +200,10 @@ async function requireAccount() {
 async function refresh() {
   const stored = await storageGet(["theme", "token", "apiBase"]);
   applyTheme(stored.theme === "dark" ? "dark" : "light");
-  if (!stored.apiBase) await storageSet({ apiBase: DEFAULT_API_BASE });
+  const apiBase = (stored.apiBase || "").replace(/\/$/, "");
+  if (!apiBase || apiBase === "http://localhost:3002" || apiBase === "http://localhost:3000") {
+    await storageSet({ apiBase: DEFAULT_API_BASE });
+  }
   if (!stored.token || stored.token === "preview") {
     await storageSet({ token: "", email: "", agents: [] });
     show("create-account");
@@ -256,7 +267,7 @@ async function startGoogle(mode) {
   setStatus("Opening Google…");
   try {
     const stored = await storageGet(["apiBase"]);
-    const apiBase = (stored.apiBase || DEFAULT_API_BASE).replace(/\/$/, "");
+    const apiBase = resolvedApiBase(stored.apiBase);
     const allowed = await requestOrigin(apiBase);
     if (!allowed) throw new Error("Allow the Beaconlet address to continue.");
     const started = await fetch(`${apiBase}/api/extension/pair`, {
@@ -338,17 +349,26 @@ for (const [id, key] of WATCH_FIELDS) {
   });
 }
 
-document.getElementById("copy-mcp").addEventListener("click", async () => {
+const copyMcpButton = document.getElementById("copy-mcp");
+let copyMcpTimer = 0;
+
+function setCopyMcpLabel(copied) {
+  copyMcpButton.classList.toggle("copied", copied);
+  copyMcpButton.textContent = copied ? "Copied" : "Copy MCP link";
+}
+
+copyMcpButton.addEventListener("click", async () => {
   if (!(await requireAccount())) return;
-  const stored = await storageGet(["mcpUrl"]);
-  if (!stored.mcpUrl) {
-    setStatus("The MCP link is not ready yet. Sign in again.");
-    return;
-  }
+  const stored = await storageGet(["apiBase"]);
+  const mcpUrl = `${resolvedApiBase(stored.apiBase)}/api/mcp`;
   try {
-    await navigator.clipboard.writeText(stored.mcpUrl);
-    setStatus("MCP link copied. Give it to your agent.");
+    await navigator.clipboard.writeText(mcpUrl);
+    setCopyMcpLabel(true);
+    setStatus("Give the copied link to your agent.");
+    window.clearTimeout(copyMcpTimer);
+    copyMcpTimer = window.setTimeout(() => setCopyMcpLabel(false), 2000);
   } catch {
+    setCopyMcpLabel(false);
     setStatus("The MCP link could not be copied.");
   }
 });
@@ -356,7 +376,7 @@ document.getElementById("copy-mcp").addEventListener("click", async () => {
 document.getElementById("more-options").addEventListener("click", async () => {
   if (!(await requireAccount())) return;
   const stored = await storageGet(["apiBase"]);
-  const apiBase = (stored.apiBase || DEFAULT_API_BASE).replace(/\/$/, "");
+  const apiBase = resolvedApiBase(stored.apiBase);
   const url = `${apiBase}/dashboard#agent`;
   if (preview) {
     window.open(url, "_blank");
@@ -367,6 +387,8 @@ document.getElementById("more-options").addEventListener("click", async () => {
 
 document.getElementById("sign-out").addEventListener("click", async () => {
   await storageSet({ token: "", email: "", agents: [] });
+  window.clearTimeout(copyMcpTimer);
+  setCopyMcpLabel(false);
   show("create-account");
   setStatus("");
 });

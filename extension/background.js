@@ -1,3 +1,4 @@
+const DEFAULT_API_BASE = "https://beaconlet.vercel.app";
 const COOLDOWN_MS = 20000;
 const lastByPlatform = {};
 
@@ -14,7 +15,7 @@ async function readSettings() {
     "watchTiktok",
   ]);
   return {
-    apiBase: (stored.apiBase || "").replace(/\/$/, ""),
+    apiBase: resolvedApiBase(stored.apiBase),
     token: stored.token || "",
     watchLinkedin: stored.watchLinkedin !== false,
     watchMeta: stored.watchMeta !== false,
@@ -24,6 +25,14 @@ async function readSettings() {
     watchX: stored.watchX === true,
     watchTiktok: stored.watchTiktok === true,
   };
+}
+
+function resolvedApiBase(value) {
+  const apiBase = (value || "").replace(/\/$/, "");
+  if (!apiBase || apiBase === "http://localhost:3002" || apiBase === "http://localhost:3000") {
+    return DEFAULT_API_BASE;
+  }
+  return apiBase;
 }
 
 function watching(platform, settings) {

@@ -24,11 +24,15 @@ export function createMcpToken() {
 }
 
 export function appBaseUrl() {
-  return (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3002").replace(/\/$/, "");
+  return (process.env.NEXT_PUBLIC_APP_URL || "https://beaconlet.vercel.app").replace(/\/$/, "");
 }
 
-export function mcpUrlFor(token: string) {
-  return `${appBaseUrl()}/api/mcp/${token}`;
+export function mcpPublicUrl() {
+  return `${appBaseUrl()}/api/mcp`;
+}
+
+export function mcpUrlFor(_token?: string) {
+  return mcpPublicUrl();
 }
 
 export async function getOrCreateUser(uid: string, email: string) {
@@ -68,7 +72,7 @@ export function publicAccountState(uid: string, profile: UserProfile, used: numb
     webhookUrl: profile.webhookUrl || "",
     webhookConfigured: enabledWebhookUrls(profile).length > 0,
     agents,
-    mcpUrl: profile.mcpToken ? mcpUrlFor(profile.mcpToken) : "",
+    mcpUrl: mcpPublicUrl(),
     used,
     limit: profile.plan === "pro" ? null : FREE_MONTHLY_LIMIT,
     remaining: remainingFor(profile.plan, used),

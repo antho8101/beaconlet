@@ -28,6 +28,11 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       router.push(`/extension/link?code=${encodeURIComponent(code)}`);
       return;
     }
+    const next = searchParams.get("next") || "";
+    if (next.startsWith("/oauth/authorize")) {
+      router.push(next);
+      return;
+    }
     router.push("/dashboard");
   }
 

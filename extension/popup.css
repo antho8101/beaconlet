@@ -210,6 +210,12 @@ button.solid:hover {
   color: var(--fg);
 }
 
+button.solid.copied,
+button.solid.copied:hover {
+  background: var(--bg);
+  color: var(--fg);
+}
+
 button:disabled {
   opacity: 0.45;
   cursor: not-allowed;

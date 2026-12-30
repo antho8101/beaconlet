@@ -1,5 +1,6 @@
-import { saveAgentWebhook, findUserByMcpToken, publicAccountState, readUsage } from "./quota";
+import { saveAgentWebhook, publicAccountState, readUsage } from "./quota";
 import { normalizeWebhookUrl } from "./webhook";
+import type { UserProfile } from "./types";
 
 type JsonRpcId = string | number | null;
 
@@ -44,12 +45,10 @@ function textResult(text: string) {
   return { content: [{ type: "text", text }] };
 }
 
-export async function handleMcpMessage(token: string, message: JsonRpcRequest) {
-  const found = await findUserByMcpToken(token);
-  if (!found) {
-    return { status: 401, body: rpcError(message.id ?? null, -32001, "This MCP link is invalid.") };
-  }
-
+export async function handleMcpMessage(
+  account: { uid: string; profile: UserProfile },
+  message: JsonRpcRequest,
+) {
   if (!message.method) {
     return { status: 400, body: rpcError(message.id ?? null, -32600, "Invalid MCP request.") };
   }
@@ -84,8 +83,8 @@ export async function handleMcpMessage(token: string, message: JsonRpcRequest) {
       const name = typeof message.params?.name === "string" ? message.params.name : "";
       const args = (message.params?.arguments || {}) as { webhookUrl?: string; name?: string };
       if (name === "get_connection") {
-        const used = await readUsage(found.uid);
-        const state = publicAccountState(found.uid, found.profile, used);
+        const used = await readUsage(account.uid);
+        const state = publicAccountState(account.uid, account.profile, used);
         return {
           status: 200,
           body: rpcResult(
@@ -107,7 +106,12 @@ export async function handleMcpMessage(token: string, message: JsonRpcRequest) {
           if (!webhookUrl) {
             return { status: 200, body: rpcResult(message.id, { ...textResult("A webhook URL is required."), isError: true }) };
           }
-          const saved = await saveAgentWebhook(found.uid, found.profile, webhookUrl, (args.name || "Agent").trim() || "Agent");
+          const saved = await saveAgentWebhook(
+            account.uid,
+            account.profile,
+            webhookUrl,
+            (args.name || "Agent").trim() || "Agent",
+          );
           return {
             status: 200,
             body: rpcResult(message.id, textResult(`Webhook saved: ${saved.webhookUrl}`)),

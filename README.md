@@ -32,8 +32,8 @@ The site listens on [http://localhost:3000](http://localhost:3000).
 1. Open `chrome://extensions`.
 2. Turn on Developer mode.
 3. Load the `extension` folder.
-4. Create an account, save the agent URL, then create an extension key.
-5. Paste the site address and the key into the extension popup.
+4. Create an account or sign in. The extension uses `https://beaconlet.vercel.app`.
+5. Copy the MCP link and give it to the agent. Confirm the connection on Beaconlet when the agent opens it.
 
 Chrome has to stay open, with the watched network tab loaded.
 
