@@ -60,6 +60,61 @@ export async function setPlanForCheckout(stripe: Stripe, session: Stripe.Checkou
   await adminDb().collection("users").doc(uid).set({ plan: "pro", ...(promotionCode ? { promotionCode } : {}) }, { merge: true });
 }
 
+function sessionBelongsToUser(session: Stripe.Checkout.Session, uid: string, stripeCustomerId: string | null) {
+  if (session.metadata?.uid && session.metadata.uid !== uid) return false;
+  const customerId = idOf(session.customer);
+  if (stripeCustomerId && customerId && customerId !== stripeCustomerId) return false;
+  return true;
+}
+
+export async function activateCompletedCheckout(input: {
+  uid: string;
+  stripeCustomerId: string | null;
+  sessionId?: string;
+}) {
+  const secret = process.env.STRIPE_SECRET_KEY;
+  if (!secret || !input.stripeCustomerId) return null;
+  const stripe = new Stripe(secret);
+  let session: Stripe.Checkout.Session | null = null;
+  if (input.sessionId) {
+    session = await stripe.checkout.sessions.retrieve(input.sessionId);
+  } else {
+    const list = await stripe.checkout.sessions.list({
+      customer: input.stripeCustomerId,
+      limit: 5,
+      status: "complete",
+    });
+    session = list.data.find((item) => item.mode === "subscription") || null;
+  }
+  if (!session || session.status !== "complete") return null;
+  if (!sessionBelongsToUser(session, input.uid, input.stripeCustomerId)) return null;
+  if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") return null;
+  await setPlanForCheckout(stripe, session);
+  const promotionCode = await promotionCodeFromSession(stripe, session);
+  return { plan: "pro" as const, promotionCode };
+}
+
+export async function profileAfterCheckout<T extends { plan: Plan; stripeCustomerId: string | null; promotionCode?: string | null }>(
+  uid: string,
+  profile: T,
+) {
+  if (profile.plan === "pro" || !profile.stripeCustomerId) return profile;
+  try {
+    const activated = await activateCompletedCheckout({
+      uid,
+      stripeCustomerId: profile.stripeCustomerId,
+    });
+    if (!activated) return profile;
+    return {
+      ...profile,
+      plan: "pro" as const,
+      promotionCode: activated.promotionCode || profile.promotionCode || null,
+    };
+  } catch {
+    return profile;
+  }
+}
+
 function subscriptionIdFromInvoice(invoice: Stripe.Invoice) {
   if (invoice.parent?.type !== "subscription_details") return "";
   return idOf(invoice.parent.subscription_details?.subscription);

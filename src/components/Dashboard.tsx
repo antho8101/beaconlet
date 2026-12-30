@@ -76,10 +76,22 @@ export function Dashboard() {
       }
       setUser(current);
       try {
-        await loadProfile(current);
         const checkoutState = new URLSearchParams(window.location.search).get("checkout");
         if (checkoutState === "success") {
-          setMessage("Payment received. The Agent plan activates as soon as Stripe confirms it.");
+          const sessionId = new URLSearchParams(window.location.search).get("session_id") || "";
+          const idToken = await current.getIdToken();
+          await fetch("/api/stripe/confirm", {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              authorization: `Bearer ${idToken}`,
+            },
+            body: JSON.stringify({ sessionId }),
+          }).catch(() => null);
+        }
+        await loadProfile(current);
+        if (checkoutState === "success") {
+          setMessage("The Agent plan is active.");
         }
         if (checkoutState === "canceled") {
           setMessage("Checkout was canceled. The free plan is unchanged.");

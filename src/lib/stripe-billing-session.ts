@@ -39,7 +39,7 @@ export async function createCheckoutUrl(input: {
     managed_payments: { enabled: true },
     allow_promotion_codes: true,
     payment_method_collection: "if_required",
-    success_url: `${input.origin}/dashboard?checkout=success`,
+    success_url: `${input.origin}/dashboard?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${input.origin}/dashboard?checkout=canceled`,
     metadata: { uid: input.uid },
     integration_identifier: checkoutIdentifier(),
