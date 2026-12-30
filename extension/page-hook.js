@@ -26,4 +26,19 @@
       return originalShow.apply(this, args);
     };
   }
+
+  if (navigator.serviceWorker && typeof navigator.serviceWorker.ready?.then === "function") {
+    navigator.serviceWorker.ready
+      .then((readyRegistration) => {
+        if (!readyRegistration || typeof readyRegistration.showNotification !== "function") return;
+        if (readyRegistration.__beaconletShowNotification) return;
+        readyRegistration.__beaconletShowNotification = true;
+        const originalReadyShow = readyRegistration.showNotification.bind(readyRegistration);
+        readyRegistration.showNotification = function showReadyNotification(...args) {
+          announce();
+          return originalReadyShow(...args);
+        };
+      })
+      .catch(() => {});
+  }
 })();

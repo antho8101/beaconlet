@@ -35,6 +35,61 @@ function resolvedApiBase(value) {
   return apiBase;
 }
 
+const WATCHED_TAB_MATCHES = [
+  "https://www.linkedin.com/*",
+  "https://linkedin.com/*",
+  "https://business.facebook.com/*",
+  "https://www.facebook.com/*",
+  "https://facebook.com/*",
+  "https://www.messenger.com/*",
+  "https://messenger.com/*",
+  "https://www.instagram.com/*",
+  "https://instagram.com/*",
+  "https://web.whatsapp.com/*",
+  "https://x.com/*",
+  "https://www.x.com/*",
+  "https://twitter.com/*",
+  "https://www.twitter.com/*",
+  "https://www.tiktok.com/*",
+  "https://tiktok.com/*",
+];
+
+async function injectWatchedTabs() {
+  const tabs = await chrome.tabs.query({ url: WATCHED_TAB_MATCHES });
+  for (const tab of tabs) {
+    if (!tab.id) continue;
+    try {
+      await chrome.scripting.executeScript({
+        target: { tabId: tab.id, allFrames: true },
+        files: ["page-hook.js"],
+        world: "MAIN",
+      });
+      await chrome.scripting.executeScript({
+        target: { tabId: tab.id, allFrames: true },
+        files: ["content.js"],
+      });
+    } catch {
+      // A tab can refuse injection while it is still loading.
+    }
+  }
+}
+
+chrome.runtime.onInstalled.addListener(() => {
+  injectWatchedTabs();
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  injectWatchedTabs();
+});
+
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo.status !== "complete" || !tab.url) return;
+  if (!WATCHED_TAB_MATCHES.some((pattern) => tab.url.startsWith(pattern.replace("/*", "/")))) return;
+  injectWatchedTabs();
+});
+
+injectWatchedTabs();
+
 function watching(platform, settings) {
   switch (platform) {
     case "linkedin":
@@ -92,6 +147,17 @@ async function pingAgent(webhookUrl, platform) {
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type === "watch-status") {
+    chrome.storage.local.set({
+      watchStatus: {
+        platform: message.platform || "",
+        host: message.href || "",
+        unread: Number(message.unread) || 0,
+        at: new Date().toISOString(),
+      },
+    });
+    return;
+  }
   if (message?.type !== "message-received") return;
   const platform = message.platform;
   const now = Date.now();

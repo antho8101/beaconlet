@@ -2,6 +2,7 @@ const DEFAULT_API_BASE = "https://beaconlet.vercel.app";
 const preview = !(globalThis.chrome && chrome.runtime && chrome.runtime.id);
 if (preview) document.body.classList.add("preview");
 
+const loading = document.getElementById("loading");
 const createAccount = document.getElementById("create-account");
 const signIn = document.getElementById("sign-in");
 const signedIn = document.getElementById("signed-in");
@@ -46,6 +47,7 @@ function setStatus(message) {
 }
 
 function show(view) {
+  loading.hidden = view !== "loading";
   createAccount.hidden = view !== "create-account";
   signIn.hidden = view !== "sign-in";
   signedIn.hidden = view !== "signed-in";
@@ -164,9 +166,26 @@ function quotaCopy(account) {
   return `${account.remaining} signals remaining this month.`;
 }
 
+async function watchCopy() {
+  const watchStatus = (await storageGet(["watchStatus"])).watchStatus;
+  const recent = watchStatus?.at && Date.now() - Date.parse(watchStatus.at) < 20000;
+  if (recent && watchStatus.platform === "meta_business_suite") return "Watching Meta Business Suite.";
+  if (recent && watchStatus.platform) return "Watching a network tab.";
+  if (preview) return "No watched tab detected yet.";
+  const tabs = await chrome.tabs.query({
+    url: ["https://business.facebook.com/*", "https://www.facebook.com/*", "https://facebook.com/*"],
+  });
+  if (tabs.length) return "Meta Business Suite is open. Reload that tab so Beaconlet can watch it.";
+  return "No watched tab detected yet.";
+}
+
 async function renderSignedIn(account) {
   document.getElementById("account-email").textContent = account.email || "";
   document.getElementById("account-quota").textContent = quotaCopy(account);
+  const watchStatusNode = document.getElementById("watch-status");
+  if (watchStatusNode) {
+    watchStatusNode.textContent = await watchCopy();
+  }
   const lastSignalNode = document.getElementById("last-signal");
   const lastSignal = (await storageGet(["lastSignal"])).lastSignal;
   if (lastSignalNode) {
@@ -212,7 +231,7 @@ async function requireAccount() {
 }
 
 async function refresh() {
-  const stored = await storageGet(["theme", "token", "apiBase"]);
+  const stored = await storageGet(["theme", "token", "email", "plan", "remaining", "apiBase"]);
   applyTheme(stored.theme === "dark" ? "dark" : "light");
   const apiBase = (stored.apiBase || "").replace(/\/$/, "");
   if (!apiBase || apiBase === "http://localhost:3002" || apiBase === "http://localhost:3000") {
@@ -223,6 +242,10 @@ async function refresh() {
     show("create-account");
     return;
   }
+  if (stored.email) {
+    await renderSignedIn(stored);
+  }
+  if (preview) return;
   try {
     const account = await api("/api/extension/config");
     await storageSet({
